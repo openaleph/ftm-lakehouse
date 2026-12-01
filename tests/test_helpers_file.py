@@ -75,6 +75,40 @@ def test_helpers_file_make_file_entities_parents():
     assert [f.first("fileName") for f in folders] == ["Foo ", " è e"]
 
 
+def test_helpers_file_make_file_entities_id_properties():
+    """A caller's id (may be non-str) and the payload's FtM properties, which
+    win over the file's own."""
+    info = Stats(
+        key="foo/doc.pdf", name="doc.pdf", store="s3://b", size=1, mimetype=PDF
+    )
+    payload = {"title": "Report", "name": "Report 2024", "url": "x", "headers": {}}
+    folder, entity = file.make_file_entities(
+        info, FAKE_CHECKSUM, "test", 12345, payload
+    )
+    assert entity.id == "12345"
+    assert {s.entity_id for s in entity.statements} == {"12345"}
+    assert entity.schema.name == "Pages"
+    assert entity.first("title") == "Report"
+    assert entity.first("name") == "Report 2024"
+    assert entity.first("fileName") == "doc.pdf"
+    assert entity.first("mimeType") == PDF
+    assert entity.first("contentHash") == FAKE_CHECKSUM
+    assert entity.first("parent") == folder.id
+
+    payload = {"fileName": "Report 2024.pdf", "mimeType": None}
+    *_, entity = file.make_file_entities(info, FAKE_CHECKSUM, properties=payload)
+    assert entity.get("fileName") == ["Report 2024.pdf"]
+    assert entity.first("mimeType") == PDF
+
+    # empty id: the computed one
+    (entity,) = file.make_file_entities(
+        Stats(key="doc.pdf", name="doc.pdf", store="s3://b", size=1),
+        FAKE_CHECKSUM,
+        entity_id="",
+    )
+    assert entity.id == file.make_file_id("doc.pdf", FAKE_CHECKSUM)
+
+
 NAMES = [
     "doc.pdf",
     "doc.PDF",
