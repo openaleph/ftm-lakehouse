@@ -55,28 +55,47 @@ def make_folders(path: Path, dataset: str | None = None) -> StatementEntities:
 
 
 def make_file_entities(
-    info: Stats, checksum: str, dataset: str | None = None
+    info: Stats,
+    checksum: str,
+    dataset: str | None = None,
+    entity_id: str | int | None = None,
+    properties: dict[str, Any] | None = None,
 ) -> StatementEntities:
     """The Folders of ``info.key``'s path, then the Document entity of the file
-    archived under ``checksum``. Its id hashes key and checksum
-    (`make_file_id`), unless the key is the checksum itself."""
+    archived under ``checksum``. Its id is ``entity_id`` if given, else it
+    hashes key and checksum (`make_file_id`), unless the key is the checksum
+    itself. Of ``properties`` (e.g. a crawler payload), the entity gets those
+    its schema has; they take precedence over what the file itself gives
+    (``fileName``, ``mimeType``, ...)."""
     parent_id = None
     parent = Path(info.key).parent
     if parent.name:
         for folder in make_folders(parent, dataset):
             parent_id = folder.id
             yield folder
-    file_id = checksum if info.key == checksum else make_file_id(info.key, checksum)
+    if entity_id:
+        file_id = str(entity_id)
+    elif info.key == checksum:
+        file_id = checksum
+    else:
+        file_id = make_file_id(info.key, checksum)
     entity = make_entity(
         {"id": file_id, "schema": mime_to_schema(info.mimetype)},
         StatementEntity,
         dataset,
     )
-    entity.add("contentHash", checksum)
-    entity.add("fileName", info.name)
-    entity.add("fileSize", info.size)
-    entity.add("mimeType", info.mimetype)
-    entity.add("parent", parent_id)
+    for prop, value in (properties or {}).items():
+        if prop in entity.schema.properties:
+            entity.add(prop, value)
+    for prop, value in (
+        ("contentHash", checksum),
+        ("fileName", info.name),
+        ("fileSize", info.size),
+        ("mimeType", info.mimetype),
+        ("parent", parent_id),
+    ):
+        if not entity.has(prop):
+            entity.add(prop, value)
     yield entity
 
 

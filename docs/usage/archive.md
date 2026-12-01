@@ -63,6 +63,8 @@ meta = json.loads(archive.get_data(checksum, "my_crawler.json"))
 
 `make_file_entities` builds the `Document` entity of an archived file – its schema picked by mime type – after the `Folder` entities of its path. The `info` is the file's anystore `Stats`: `store.info(key)` for a file in a crawled store (the key is its path), `UriResource(uri).info()` for a single uri (the key is just its file name).
 
+The entity id is computed from key and checksum unless `entity_id` is given, so a caller can archive a file under an entity it already refers to. `properties` (e.g. a crawler payload) adds the values its schema has (`title`, `sourceUrl`, `publishedAt`, ...) and takes precedence over what `info` gives, so a caller can set its own `fileName` or `mimeType`.
+
 ```python
 from anystore.store.resource import UriResource
 
