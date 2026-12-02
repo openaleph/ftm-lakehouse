@@ -1,4 +1,5 @@
 import csv
+from datetime import datetime, timezone
 
 from anystore.io import smart_stream_csv_models
 from anystore.io.read import smart_stream_csv
@@ -319,6 +320,12 @@ def test_repository_document_export_diff(tmp_path, fixtures_path, settle):
 
     diff_files = list((tmp_path / path.DIFFS_DOCUMENTS).glob("*.diff.csv"))
     assert len(diff_files) == 1
+    documents = ArtifactsRepository("test", tmp_path).documents
+    ((ts, diff_key),) = documents.list_diffs()
+    assert tmp_path / diff_key == diff_files[0]
+    with documents.diff_reader(ts, "r") as fh:
+        rows = list(csv.DictReader(fh))
+    assert [(r["op"], r["name"]) for r in rows] == [("ADD", "new_file.txt")]
 
     # Find and verify the incremental diff contains only new_file.txt
     diff_files_sorted = sorted(diff_files, key=lambda p: p.name)
@@ -506,3 +513,20 @@ def test_repository_document_export_csv_multi_parent(tmp_path):
     rows = list(DocumentRepository("test", tmp_path).stream())
     assert {r.id for r in rows} == {"doc"}
     assert {r.path for r in rows} == {"one", "two"}
+
+
+def test_repository_document_list_diffs(tmp_path):
+    """A series' diff files, oldest first, without the file of a run in flight."""
+    documents = ArtifactsRepository("test", tmp_path).documents["crawl"]
+    assert documents.list_diffs() == []
+
+    stamps = [datetime(2026, 1, day, tzinfo=timezone.utc) for day in (2, 1, 3)]
+    for ts in stamps:
+        diff = tmp_path / (documents.series(ts) + documents.compression)
+        diff.parent.mkdir(parents=True, exist_ok=True)
+        diff.touch()
+    diff.with_name(f"{diff.name}.tmp").touch()
+
+    assert documents.list_diffs() == [
+        (ts, documents.series(ts) + documents.compression) for ts in sorted(stamps)
+    ]
