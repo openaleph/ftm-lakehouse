@@ -5,11 +5,17 @@ from typing import Any, Generator, Self, TypeAlias
 
 from anystore.model.base import BaseModel
 from anystore.types import HttpUrlStr
-from followthemoney import EntityProxy
+from followthemoney import EntityProxy, StatementEntity
+from ftmq.util import make_entity
 from pydantic import field_validator
 
 from ftm_lakehouse.core.settings import Settings
-from ftm_lakehouse.helpers.file import get_filename, guess_mime, pick_mime
+from ftm_lakehouse.helpers.file import (
+    get_filename,
+    guess_mime,
+    mime_to_schema,
+    pick_mime,
+)
 from ftm_lakehouse.util import validate_checksum
 
 settings = Settings()
@@ -60,6 +66,21 @@ class Document(BaseModel):
             updated_at=d.get("last_change"),
             public_url=public_url,
         )
+
+    def to_entity(self, dataset: str | None = None) -> StatementEntity:
+        """The file's entity, the reverse of `from_entity` – its ``path`` is not
+        resolved into a ``parent``."""
+        entity = make_entity(
+            {"id": self.id, "schema": mime_to_schema(self.mimetype)},
+            StatementEntity,
+            dataset,
+        )
+        entity.add("contentHash", self.checksum)
+        entity.add("fileName", self.name)
+        entity.add("mimeType", self.mimetype)
+        if self.size:  # 0 is unknown
+            entity.add("fileSize", self.size)
+        return entity
 
     @property
     def relative_path(self) -> str:

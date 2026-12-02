@@ -331,6 +331,30 @@ class DiffableArtifact(Artifact):
         without changes leaves no file."""
         return Assembly(self.dataset._store, self.series(ts) + self.compression)
 
+    def list_diffs(self) -> list[tuple[datetime, StoreKey]]:
+        """This series' diff files as ``(timestamp, key)``, oldest first – the
+        file of a run still in flight and files under another codec than the
+        dataset's are left out."""
+        diffs = []
+        for key in self.dataset._store.iterate_keys(prefix=str(self.series)):
+            ts = datetime.strptime(Path(key).name.split(".")[0], path.TS_FORMAT)
+            ts = ts.replace(tzinfo=timezone.utc)
+            diff_key = self.series(ts) + self.compression
+            if key == diff_key:
+                diffs.append((ts, diff_key))
+        return sorted(diffs)
+
+    @contextmanager
+    def diff_reader(
+        self, ts: datetime, mode: str = "rb"
+    ) -> Generator[IO[Any], None, None]:
+        """Open the diff file of ``ts`` (`list_diffs`) for reading, decoded with
+        the dataset's codec."""
+        with self.dataset._store.open(
+            self.series(ts) + self.compression, mode, compression=self.compression
+        ) as fh:
+            yield fh
+
 
 class VersionedArtifact(Artifact):
     """An artifact written whole as a versioned model dump – plain JSON."""
