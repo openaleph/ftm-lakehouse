@@ -8,7 +8,7 @@ state lives on their `ArtifactRun`.
 import csv
 import os
 from collections import Counter
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 from datetime import datetime, timezone
 from enum import StrEnum
 from pathlib import Path
@@ -18,7 +18,7 @@ from typing import (
     Any,
     Callable,
     ClassVar,
-    Generator,
+    ContextManager,
     Iterator,
     Self,
     cast,
@@ -248,13 +248,12 @@ class Artifact:
         writer.open()
         writer.close()
 
-    @contextmanager
-    def reader(self, mode: str = "rb") -> Generator[IO[Any], None, None]:
-        """Open the artifact for reading, decoded with the dataset's codec."""
-        with self.dataset._store.open(
-            self.key, mode, compression=self.compression
-        ) as fh:
-            yield fh
+    def open(self, key: Uri | None = None, mode: str = "rb") -> ContextManager[IO[Any]]:
+        """Open the artifact, or another of its files at ``key`` (a diff file),
+        through the dataset's codec."""
+        return self.dataset._store.open(
+            key or self.key, mode, compression=self.compression
+        )
 
     def make_resource(self, public_prefix: str | None = None) -> DataResource | None:
         """Describe the artifact for ``index.json``, or ``None`` if unwritten."""
@@ -344,17 +343,6 @@ class DiffableArtifact(Artifact):
                 diffs.append((ts, diff_key))
         return sorted(diffs)
 
-    @contextmanager
-    def diff_reader(
-        self, ts: datetime, mode: str = "rb"
-    ) -> Generator[IO[Any], None, None]:
-        """Open the diff file of ``ts`` (`list_diffs`) for reading, decoded with
-        the dataset's codec."""
-        with self.dataset._store.open(
-            self.series(ts) + self.compression, mode, compression=self.compression
-        ) as fh:
-            yield fh
-
 
 class VersionedArtifact(Artifact):
     """An artifact written whole as a versioned model dump – plain JSON."""
@@ -441,7 +429,7 @@ class DocumentsArtifact(DiffableArtifact):
         """Stream this variant's csv back as `Document` models."""
         if not self.exists():
             return
-        with self.reader("r") as raw:
+        with self.open(mode="r") as raw:
             for row in csv.DictReader(raw):
                 # csv values arrive as strings; pydantic coerces size / updated_at
                 yield Document(**cast(dict[str, Any], row))

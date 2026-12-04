@@ -329,7 +329,7 @@ def test_export_parallel_multi_frame(tmp_path, algorithm):
         raw = fh.read()
     assert raw.startswith(MAGIC[algorithm])
     assert raw.count(MAGIC[algorithm]) > 1
-    with artifacts.statements.reader() as fh:
+    with artifacts.statements.open() as fh:
         rows = fh.read().decode().splitlines()
     assert rows[0].encode() + b"\n" == statement_csv_header()
     statements = list(get_entities(DATASET, uri).query_statements())
