@@ -216,7 +216,7 @@ def test_repository_document_export_parents(tmp_path):
 
     _export(tmp_path)
 
-    with ArtifactsRepository("test", tmp_path).parents.reader("r") as fh:
+    with ArtifactsRepository("test", tmp_path).parents.open(mode="r") as fh:
         rows = list(csv.DictReader(fh))
     assert sorted(rows, key=lambda row: row["id"]) == [
         {"id": "mail", "name": "inbox.eml", "path": "inbox.eml"},
@@ -321,9 +321,9 @@ def test_repository_document_export_diff(tmp_path, fixtures_path, settle):
     diff_files = list((tmp_path / path.DIFFS_DOCUMENTS).glob("*.diff.csv"))
     assert len(diff_files) == 1
     documents = ArtifactsRepository("test", tmp_path).documents
-    ((ts, diff_key),) = documents.list_diffs()
+    ((_, diff_key),) = documents.list_diffs()
     assert tmp_path / diff_key == diff_files[0]
-    with documents.diff_reader(ts, "r") as fh:
+    with documents.open(diff_key, "r") as fh:
         rows = list(csv.DictReader(fh))
     assert [(r["op"], r["name"]) for r in rows] == [("ADD", "new_file.txt")]
 
