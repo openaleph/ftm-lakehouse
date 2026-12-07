@@ -28,7 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 api = [
-    "fastapi (>=0.162.7,<0.163.0)",
+    "fastapi (>=0.165.1,<0.166.0)",
     "granian (>=2.8.7,<3.0.0)",
     "uvloop (>=0.23.0,<0.24.0)",
     "aiohttp (!=4.0.0a0,!=4.0.0a1)",
@@ -62,7 +62,7 @@ mypy = "^2.1.0"
 pre-commit = "^4.5.1"
 flake8 = ">=6.1,<8.0"
 ipdb = "^0.13.13"
-bump2version = "^1.0.1"
+commitizen = "^4.20.1"
 moto = { extras = ["server"], version = "^5.2.2" }
 pytest-asyncio = ">=1.5.0,<1.6.0"
 rangehttpserver = "^1.4.0"
@@ -72,6 +72,15 @@ uvicorn = "^0.55.0"
 granian = {extras = ["reload"], version = "^2.8.9"}
 griffe = "<3"
 zensical = "^0.1.3"
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+version_provider = "pep621"
+version_files = ["VERSION", "ftm_lakehouse/__init__.py:__version__", "ftm_lakehouse/core/settings.py:__version__"]
+tag_format = "v$version"
+update_changelog_on_bump = true
+changelog_start_rev = "v0.10.3"
+major_version_zero = true
 
 [build-system]
 requires = ["poetry-core"]

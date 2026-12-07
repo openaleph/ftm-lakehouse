@@ -4,6 +4,7 @@
 # * Copy this file as ".pre-commit-config.yaml"
 # * Run "pre-commit install".
 exclude: tests/fixtures
+default_install_hook_types: [pre-commit, commit-msg]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -80,3 +81,8 @@ repos:
     hooks:
       - id: poetry-export
         args: ["--without-hashes", "--extras", "api", "--extras", "postgres", "-o", "requirements.txt"]
+
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.20.1
+    hooks:
+      - id: commitizen

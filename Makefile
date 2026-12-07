@@ -42,6 +42,9 @@ test: start
 build:
 	poetry build
 
+bump:
+	poetry run cz bump
+
 clean:
 	rm -fr build/
 	rm -fr dist/
@@ -55,4 +58,4 @@ clean:
 
 documentation:
 	zensical build
-	putfs sync --delete ./site putfs://static.darc.zone/openaleph.org/docs/lib/ftm-lakehouse
+	putfs sync --delete ./site putfs://static.darc.host/openaleph.org/docs/lib/ftm-lakehouse

@@ -22,6 +22,7 @@ nav:
     - ftm_lakehouse.repository: reference/repository.md
     - ftm_lakehouse.operation: reference/operation.md
     - ftm_lakehouse.logic: reference/logic.md
+  - Changelog: changelog.md
 theme:
   name: material
   logo: https://cdn.investigativedata.org/style/logos/darc/svg/DARC-Logo-RGB-Horizontal-Neg.svg
