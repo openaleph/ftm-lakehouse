@@ -75,6 +75,7 @@ class ExportKind(StrEnum):
     documents = "documents"
     parents = "parents"
     statistics = "statistics"
+    delta = "delta"
     index = "index"  # type: ignore[assignment]  # shadows str.index, fine for enums
 
 
@@ -374,6 +375,38 @@ class EntitiesArtifact(DiffableArtifact):
 
     def run(self, now: datetime, parts: str) -> "EntitiesRun":
         return EntitiesRun(self, now, parts)
+
+
+class DeltaVersions(BaseModel):
+    """``delta.json``: the url of every entities diff file, keyed by version."""
+
+    versions: dict[str, str] = {}
+
+
+class DeltaArtifact(VersionedArtifact):
+    """``delta.json`` – the entities diff series as OpenSanctions publishes it,
+    linked from ``index.json`` as ``delta_url``.
+
+    Ref. https://www.opensanctions.org/docs/bulk/delta/
+    """
+
+    base = path.DELTA
+    kind = ExportKind.delta
+
+    def publish(self, public_prefix: str | None = None) -> str | None:
+        """Write ``delta.json`` and return its url – ``None`` without a public
+        prefix or any diff file."""
+        public_prefix = public_prefix or self.dataset._model.get_public_prefix()
+        if not public_prefix:
+            return None
+        versions = {
+            ts.strftime(path.TS_FORMAT): join_uri(public_prefix, key)
+            for ts, key in EntitiesArtifact(self.dataset).list_diffs()
+        }
+        if not versions:
+            return None
+        self.write(DeltaVersions(versions=versions))
+        return join_uri(public_prefix, self.key)
 
 
 class DocumentsArtifact(DiffableArtifact):
@@ -917,6 +950,10 @@ class ArtifactsRepository(DatasetHandle):
     @property
     def statistics(self) -> StatisticsArtifact:
         return StatisticsArtifact(self)
+
+    @property
+    def delta(self) -> DeltaArtifact:
+        return DeltaArtifact(self)
 
     @property
     def index(self) -> IndexArtifact:

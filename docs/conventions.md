@@ -11,6 +11,7 @@ lakehouse/
 └── {dataset}/
     ├── config.yml                # Dataset configuration (shards, compression, ...)
     ├── index.json                # Published dataset index with statistics
+    ├── delta.json                # Entities diff files by version (`delta_url`)
     ├── .LOCK                     # Exclusive maintenance fence
     ├── .LOCK-MERGE               # Merge / export-sweep lock
     │
@@ -50,7 +51,7 @@ Operations skip work their tags say is fresh: `is_latest(key, dependencies)` is 
 |-----|--------|---------|
 | `statements/last_updated` | Flush / append, `delete_origin` | The store's content moved – what exports, statistics and diffs depend on. A merge rewrites files, not content, and leaves it alone |
 | `archive/last_updated` | Archiving a file | A file was archived |
-| `exports/statements.csv`, `entities.ftm.json`, `exports/parents.csv`, `exports/documents.csv`, `exports/documents.{origin}.csv`, `exports/statistics.json`, `index.json` | `export` | Each artifact's key is its tag, stamped when a run wrote it. `archive download` (`DownloadArchiveOperation`) depends on `exports/documents.csv` |
+| `exports/statements.csv`, `entities.ftm.json`, `exports/parents.csv`, `exports/documents.csv`, `exports/documents.{origin}.csv`, `exports/statistics.json`, `delta.json`, `index.json` | `export` | Each artifact's key is its tag, stamped when a run wrote it. `archive download` (`DownloadArchiveOperation`) depends on `exports/documents.csv` |
 | `operations/{name}/last_run` | `crawl`, `make`, `export`, `optimize`, `shard`, `migrate`, `download_archive` | When the operation last completed. `optimize` decides freshness from the store's dirty partitions, not from its tag |
 | `migrations/{function}` | `maintenance migrate` | One per applied migration |
 

@@ -25,11 +25,11 @@ Batch file ingestion from a source location.
 
 ## ExportOperation
 
-One pass over the statement store writes every export: `exports/statements.csv`, `entities.ftm.json`, `exports/documents.csv` and `exports/documents.crawl.csv` (crawled files only) with their diff series, `exports/parents.csv` (every folder a document can sit in, with its path) and `exports/statistics.json`. Then `index.json` registers them.
+One pass over the statement store writes every export: `exports/statements.csv`, `entities.ftm.json`, `exports/documents.csv` and `exports/documents.crawl.csv` (crawled files only) with their diff series, `exports/parents.csv` (every folder a document can sit in, with its path) and `exports/statistics.json`. Then `index.json` registers them – with a public url prefix as `resources`, and its own url and that of `statistics.json` as `index_url` / `statistics_url`, as OpenSanctions publishes them.
 
 The `(shard, bucket)` pairs are swept in `LAKEHOUSE_WORKERS` processes. Each finished pair's encoded parts are appended to a temporary file beside its artifact, which is moved into place once every pair is in – a crashed export leaves the previous artifacts intact. A compressed artifact is therefore a multi-frame zstd or multi-member gzip file: `GzipFile` / `ZstdFile` read it whole, `zlib.decompress(blob, 31)` only its first member.
 
-The entities diff follows the [OpenSanctions delta format](https://www.opensanctions.org/docs/bulk/delta/): `ADD` (every statement new), `MOD` (predates the window, changed in it), `DEL` (gone); `ADD` and `MOD` carry the whole entity. A documents diff is the csv with a leading `op` column.
+The entities diff follows the [OpenSanctions delta format](https://www.opensanctions.org/docs/bulk/delta/): `ADD` (every statement new), `MOD` (predates the window, changed in it), `DEL` (gone); `ADD` and `MOD` carry the whole entity. As OpenSanctions does, `index.json` links them through `delta_url`: a `delta.json` of `{"versions": {<timestamp>: <url>}}`, one entry per entities diff file, written once there is a diff and a public url prefix. A documents diff is the csv with a leading `op` column.
 
 ::: ftm_lakehouse.operation.export.ExportKind
     options:

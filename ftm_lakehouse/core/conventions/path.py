@@ -21,6 +21,7 @@ Dataset Layout
 
         [dataset]/
             index.json                      # dataset index
+            delta.json                      # entities diff files by version
             config.yml                      # dataset configuration
 
             versions/                       # versioned snapshots
@@ -83,6 +84,9 @@ TENANT = "lakehouse"
 
 INDEX = StoreKey("index.json")
 """generated index filename"""
+
+DELTA = StoreKey("delta.json")
+"""entities diff files by version, linked from ``index.json`` as ``delta_url``"""
 
 CONFIG = StoreKey("config.yml")
 """user editable config filename"""
