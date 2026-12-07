@@ -12,7 +12,7 @@ from ftm_lakehouse.util import parse_byte_size
 
 CHECKSUM_ALGORITHM = "sha256"  # never change this! ;)
 
-__version__ = "0.11.0"
+__version__ = "0.11.1"
 
 SECRETS_DIR = Path("/run/secrets")
 """Docker secrets mount"""
