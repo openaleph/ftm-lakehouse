@@ -80,7 +80,6 @@ version_files = ["VERSION", "ftm_lakehouse/__init__.py:__version__", "ftm_lakeho
 tag_format = "v$version"
 annotated_tag = true
 update_changelog_on_bump = true
-changelog_start_rev = "v0.10.3"
 major_version_zero = true
 
 [build-system]
