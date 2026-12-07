@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from typing import Any, Callable
 
 from anystore.io import SyncProgressBar, smart_open
-from anystore.util import Took, mask_uri
+from anystore.util import Took, join_uri, mask_uri
 from ftmq.aggregate import aggregate_statement_payloads
 from ftmq.model.stats import DatasetStats
 from rigour.time import utc_now
@@ -270,9 +270,15 @@ class ExportOperation(DatasetJobOperation[ExportJob]):
         """Write ``index.json``, registering what the exports produced."""
         dataset = self._model
         dataset.resources = list(self.artifacts.resources())
+        dataset.delta_url = self.artifacts.delta.publish()
+        public_prefix = dataset.get_public_prefix()
+        if public_prefix:
+            dataset.index_url = join_uri(public_prefix, self.artifacts.index.key)
         statistics = self.artifacts.statistics
         if statistics.exists():
             dataset.apply_stats(self._store.get(statistics.key, model=DatasetStats))
+            if public_prefix:
+                dataset.statistics_url = join_uri(public_prefix, statistics.key)
         self.artifacts.index.write(dataset)
 
     def handle(self, run: JobRun[ExportJob], *args: Any, **kwargs: Any) -> None:

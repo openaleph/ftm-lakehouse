@@ -147,6 +147,38 @@ def test_export_index_registers_the_artifacts(tmp_path, fixtures_path):
     assert "index.json" not in mimes
     # the statistics the same sweep folded
     assert index["stats"]["entity_count"] == 2
+    prefix = f"https://data.example.org/{DATASET}"
+    assert index["index_url"] == f"{prefix}/index.json"
+    assert index["statistics_url"] == f"{prefix}/exports/statistics.json"
+
+
+def test_export_index_delta_url(tmp_path):
+    """``index.json`` links ``delta.json`` (OpenSanctions format) once the
+    entities diff series has a file – the first run only records the state."""
+    tmp_path = tmp_path / DATASET
+    repo = EntityRepository(dataset=DATASET, uri=tmp_path)
+    setup_entities(repo)
+
+    make_op(tmp_path).run()
+    assert "delta_url" not in json.loads((tmp_path / path.INDEX).read_text())
+    assert not (tmp_path / path.DELTA).exists()
+
+    with repo.writer(origin="test") as writer:
+        writer.add_entity(
+            make_entity(
+                {"id": "new", "schema": "Person", "properties": {"name": ["New"]}}
+            )
+        )
+    repo.flush()
+    make_op(tmp_path).run()
+
+    prefix = f"https://data.example.org/{DATASET}"
+    index = json.loads((tmp_path / path.INDEX).read_text())
+    assert index["delta_url"] == f"{prefix}/delta.json"
+    versions = json.loads((tmp_path / path.DELTA).read_text())["versions"]
+    ((version, url),) = versions.items()
+    assert url == f"{prefix}/diffs/entities.ftm.json/{version}.delta.json"
+    assert (tmp_path / url.removeprefix(f"{prefix}/")).exists()
 
 
 def test_export_skips_empty_store(tmp_path):
@@ -158,7 +190,9 @@ def test_export_skips_empty_store(tmp_path):
 
     assert result.done == 1
     assert not (tmp_path / path.EXPORTS_STATEMENTS).exists()
-    assert (tmp_path / path.INDEX).exists()
+    index = json.loads((tmp_path / path.INDEX).read_text())
+    assert index["index_url"] == f"https://data.example.org/{DATASET}/index.json"
+    assert "statistics_url" not in index
 
 
 def test_export_index_not_rewritten_when_fresh(tmp_path):
