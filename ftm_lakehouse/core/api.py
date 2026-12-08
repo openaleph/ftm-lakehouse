@@ -35,6 +35,22 @@ fsspec_conf.setdefault("putfs", {})["client_kwargs"] = _fsspec_client_kwargs
 log = get_logger(__name__)
 
 
+def raise_for_status(res: httpx.Response) -> None:
+    """``raise_for_status`` with the server's error ``detail`` in the message."""
+    try:
+        res.raise_for_status()
+    except httpx.HTTPStatusError as e:
+        try:
+            detail = res.json().get("detail")
+        except ValueError:
+            detail = res.text[:1000]
+        if not detail:
+            raise
+        raise httpx.HTTPStatusError(
+            f"{e}\nDetail: {detail}", request=e.request, response=e.response
+        ) from None
+
+
 @cache
 def ensure_api_uri(uri: Uri) -> Uri:
     """Convert http[s]:// URIs to putfs:// for PutFSFileSystem support."""
@@ -71,13 +87,13 @@ class LakehouseApi(UriResource):
         def _request() -> httpx.Response:
             res = self.client.request(method, url, **kwargs)
             if res.status_code >= 500:
-                res.raise_for_status()
+                raise_for_status(res)
             return res
 
         res: httpx.Response = error_handler(max_retries=MAX_RETRIES, do_raise=True)(
             _request
         )()
-        res.raise_for_status()
+        raise_for_status(res)
         return res
 
     def stream_request(
@@ -85,7 +101,9 @@ class LakehouseApi(UriResource):
     ) -> Generator[str, None, None]:
         """Stream a request line by line."""
         with self.client.stream(method, url, **kwargs) as stream:
-            stream.raise_for_status()
+            if stream.is_error:
+                stream.read()
+                raise_for_status(stream)
             yield from stream.iter_lines()
 
     def ensure(self) -> None:

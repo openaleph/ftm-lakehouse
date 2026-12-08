@@ -41,7 +41,13 @@ async def _not_found_handler(_: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=404, content={"detail": str(exc)})
 
 
-async def _bad_request_handler(_: Request, exc: Exception) -> JSONResponse:
+async def _bad_request_handler(request: Request, exc: Exception) -> JSONResponse:
+    log.error(
+        f"{type(exc).__name__}: {exc}",
+        method=request.method,
+        path=request.url.path,
+        exc_info=exc,
+    )
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
