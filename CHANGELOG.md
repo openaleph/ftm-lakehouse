@@ -1,3 +1,12 @@
+## v0.11.2 (2026-12-08)
+
+### Fix
+
+- changelog typos
+- **migrations**: rename old diff files
+- **api**: log errors better
+- **ci**: tweak documentation build
+
 ## v0.11.1 (2026-12-07)
 
 ### Fix

@@ -14,7 +14,7 @@ from ftm_lakehouse.lake import (
 )
 from ftm_lakehouse.model.dataset import DatasetModel
 
-__version__ = "0.11.1"
+__version__ = "0.11.2"
 
 __all__ = [
     "Catalog",
