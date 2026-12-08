@@ -133,13 +133,11 @@ jobs:
       run: curl -sSL https://install.python-poetry.org | python3 -
     - name: Install dependencies
       run: poetry install --with dev
-    - name: Build docs
-      run: poetry run zensical build
-    - name: Push docs
+    - name: Build and push docs
       env:
         PUTFS_API_KEY: ${{ secrets.PUTFS_API_KEY }}
         PUTFS_API_SECRET: ${{ secrets.PUTFS_API_SECRET }}
-      run: pipx run --spec "putfs[client]" putfs sync --delete ./site putfs://static.darc.host/openaleph.org/docs/lib/ftm-lakehouse
+      run: poetry run make documentation
 
   release:
     needs: publish
