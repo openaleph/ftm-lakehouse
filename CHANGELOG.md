@@ -77,7 +77,7 @@
 ### Refactor
 
 - **repository/archive**: drop File model
-- **logic/entities**: move unsafe aggreation upstream
+- **logic/entities**: move unsafe aggregation upstream
 
 ### Perf
 
@@ -227,7 +227,7 @@
 
 ### Fix
 
-- **repo/documents**: only ask for whats needed
+- **repo/documents**: only ask for what's needed
 - **tests**: hack to not api fail on non local LAKEHOUSE_URI
 
 ## v0.6.0 (2026-08-31)
@@ -245,7 +245,7 @@
 
 ### Fix
 
-- **repo/base**: cache ensure to avoid repitive api.ensure() calls
+- **repo/base**: cache ensure to avoid repetitive api.ensure() calls
 
 ## v0.5.1 (2026-08-25)
 
@@ -314,7 +314,7 @@
 - **zfs**: don't create intermediate dataset
 - **parquet**: log more
 - **bulk**: don't re-batch for batched input
-- **parquet**: add fragment superseeding logic
+- **parquet**: add fragment superseding logic
 - **docs**: adapt to refactor
 - **api**: drop putfs
 - **parquet**: revert utc patching due to upstream fixes
@@ -324,7 +324,7 @@
 - **op/crawl**: guard optional aiohttp import
 - **io**: decrease chunk sizes for efficiency
 - **cli/maintenance**: drop redundant log print
-- **repo/entities**: remove unecessary ensure_parent call
+- **repo/entities**: remove unnecessary ensure_parent call
 - **journal/sql**: guard type check for psql
 - **diff,freshness**: whole-entity diffs, require a canonical store
 - **parquet**: fold fragment first_seen per statement id
@@ -348,8 +348,8 @@
 - **model/file**: allow integer ids
 - **archive**: patch File via pydantic
 - **catalog**: instantiate correct uri
-- **docker**: remove unecessary ENTRYPOINT
-- **op/export**: omit unecessary ensure_parent call
+- **docker**: remove unnecessary ENTRYPOINT
+- **op/export**: omit unnecessary ensure_parent call
 - **build**: configure duckdb extensions dir for docker
 - **cli/make**: dataset config more elegant
 - **cli/make**: dataset config
@@ -432,7 +432,7 @@
 - **zfs**: Fix ownership for entities/ path
 - **zfs**: Create intermediary folders
 - **storage/journal**: Fix potential race condition during flush
-- **journal**: Use unit seperator instead of null byte
+- **journal**: Use unit separator instead of null byte
 - **operation/recreate**: Fix backend store usage
 - **op/make**: Properly pass through dataset model
 
