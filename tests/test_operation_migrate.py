@@ -1,5 +1,7 @@
 """Tests for the MigrateOperation (apply outstanding storage migrations)."""
 
+from datetime import datetime, timezone
+
 import pyarrow as pa
 from deltalake import write_deltalake
 from ftmq.util import make_entity
@@ -9,8 +11,10 @@ from ftm_lakehouse.core.conventions import path, tag
 from ftm_lakehouse.logic.parquet import TABLE_CONFIGURATION
 from ftm_lakehouse.model.statement import SHARDED_SCHEMA
 from ftm_lakehouse.operation.maintenance import MigrateJob, MigrateOperation
-from ftm_lakehouse.operation.migrations import MIGRATIONS
+from ftm_lakehouse.operation.migrations import MIGRATIONS, migrate_legacy_diff_names
 from ftm_lakehouse.repository import EntityRepository
+from ftm_lakehouse.repository.artifacts import ArtifactsRepository
+from ftm_lakehouse.repository.base import DatasetRef
 from ftm_lakehouse.storage.parquet import PARTITIONS
 
 DATASET = "migrate_test"
@@ -63,10 +67,14 @@ def test_operation_migrate(tmp_path):
     assert op.get_target() == tag.OP_MIGRATE
     assert not op.is_fresh()
     result = op.run()
-    assert result.done == len(MIGRATIONS) == 2
+    assert result.done == len(MIGRATIONS) == 3
     assert result.pending == 0
     assert (tmp_path / f"tags/lakehouse/{tag.OP_MIGRATE}").exists()
-    for migration in ("migrate_parquet_add_role", "migrate_parquet_table_properties"):
+    for migration in (
+        "migrate_parquet_add_role",
+        "migrate_parquet_table_properties",
+        "migrate_legacy_diff_names",
+    ):
         assert (tmp_path / f"tags/lakehouse/{tag.migration(migration)}").exists()
     config = repo.statements.deltatable.metadata().configuration
     assert {k: config.get(k) for k in TABLE_CONFIGURATION} == TABLE_CONFIGURATION
@@ -133,6 +141,43 @@ def test_operation_migrate_current_store(tmp_path):
         job=MigrateJob.make(dataset=DATASET), uri=tmp_path
     ).is_fresh()
     assert len(list(repo.query_statements())) == 2  # id + name
+
+
+def test_migrate_legacy_diff_names(tmp_path):
+    """Diff files of the ``v{version}_{ts}`` layout are renamed to ``{ts}`` and
+    listed again; current and in-flight files stay as they are."""
+    artifacts = ArtifactsRepository(DATASET, tmp_path)
+    entities, documents = artifacts.entities, artifacts.documents
+    ts = datetime(2026, 2, 4, 12, 29, 30, 493432, tzinfo=timezone.utc)
+    current = datetime(2026, 3, 1, tzinfo=timezone.utc)
+    legacy = {
+        entities: "v1_20260204T122930493432Z.delta.json",
+        documents: "v3_20260204T122930493432Z.diff.csv",
+    }
+    for artifact, name in legacy.items():
+        series = tmp_path / str(artifact.series)
+        series.mkdir(parents=True)
+        (series / name).write_text(name)
+        (tmp_path / str(artifact.series(current))).touch()
+        (tmp_path / f"{artifact.series(current)}.tmp").touch()
+
+    migrate_legacy_diff_names(DatasetRef(DATASET, str(tmp_path)))
+
+    for artifact, name in legacy.items():
+        assert not (tmp_path / str(artifact.series) / name).exists()
+        assert (tmp_path / str(artifact.series(ts))).read_text() == name
+        assert (tmp_path / f"{artifact.series(current)}.tmp").exists()
+        assert artifact.list_diffs() == [
+            (ts, artifact.series(ts)),
+            (current, artifact.series(current)),
+        ]
+
+    # idempotent
+    migrate_legacy_diff_names(DatasetRef(DATASET, str(tmp_path)))
+    assert entities.list_diffs() == [
+        (ts, entities.series(ts)),
+        (current, entities.series(current)),
+    ]
 
 
 def test_merge_partition_predating_a_column(tmp_path):
