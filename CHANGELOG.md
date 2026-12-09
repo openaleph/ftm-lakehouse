@@ -1,3 +1,9 @@
+## v0.11.3 (2026-12-09)
+
+### Fix
+
+- **deps**: up all, anystore sentry
+
 ## v0.11.2 (2026-12-08)
 
 ### Fix
