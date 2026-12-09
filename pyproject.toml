@@ -21,7 +21,7 @@ requires-python = ">=3.12,<3.15"
 dependencies = [
     "ftmq[lake] (>=5.5.0,<6.0.0)",
     "followthemoney (>=4.11.3,<5.0.0)",
-    "anystore (>=1.7.0,<2.0.0)",
+    "anystore[sentry] (>=1.7.1,<2.0.0)",
     "httpx (>=0.28.1,<0.29.0)",
     "zfs-agent (>=0.0.1,<0.0.2)",
 ]
