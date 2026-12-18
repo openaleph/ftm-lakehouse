@@ -28,7 +28,7 @@ dependencies = [
 
 [project.optional-dependencies]
 api = [
-    "fastapi (>=0.168.0,<0.169.0)",
+    "fastapi (>=0.168.1,<0.169.0)",
     "granian (>=2.8.7,<3.0.0)",
     "uvloop (>=0.24.0,<0.25.0)",
     "aiohttp (!=4.0.0a0,!=4.0.0a1)",
