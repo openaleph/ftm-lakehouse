@@ -37,7 +37,7 @@ api = [
 http = ["aiohttp (!=4.0.0a0,!=4.0.0a1)"]
 postgres = [
     "adbc-driver-postgresql (>=1.13.0,<2.0.0)",
-    "psycopg[binary] (>=3.3.10,<4)",
+    "psycopg[binary] (>=3.3.11,<4)",
 ]
 s3 = ["s3fs (>2024.2.0)"]
 gcs = ["gcsfs (>2024.2.0)"]
